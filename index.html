@@ -1,0 +1,340 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Camera, Scan, Activity, AlertTriangle, ChevronRight, FileText, Send, RefreshCw, Sun, Contrast, Search, CheckCircle } from 'lucide-react';
+
+export default function App() {
+  const [step, setStep] = useState(1); // 1: Home, 2: Camera/Pre-process, 3: Scanning, 4: Result
+  const [image, setImage] = useState(null);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [result, setResult] = useState(null);
+
+  // Mock Data สำหรับจำลองผลลัพธ์ AI
+  const mockResults = {
+    type: 'Gnathostoma spinigerum',
+    thaiName: 'พยาธิตัวจี๊ด',
+    confidence: 96.5,
+    severity: 'High', // Low, Medium, High
+    location: 'Anterior Chamber (ช่องหน้าม่านตา)',
+    advice: 'ตรวจพบความผิดปกติที่อาจเป็นพยาธิตัวจี๊ด จัดเป็นกรณีเร่งด่วน ควรพบจักษุแพทย์เพื่อนำออกทันที',
+    features: ['เส้นโค้งผิดปกติ', 'การเคลื่อนไหว'],
+  };
+
+  // จำลองการอัปโหลด/ถ่ายภาพ
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImage(reader.result);
+        setStep(2);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // ฟังก์ชันเริ่มวิเคราะห์ (จำลอง Step 2 & 3)
+  const startAnalysis = () => {
+    setStep(3);
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 2;
+      setScanProgress(progress);
+      if (progress >= 100) {
+        clearInterval(interval);
+        setResult(mockResults);
+        setStep(4);
+      }
+    }, 50); // ใช้เวลา 2.5 วินาทีในการสแกน
+  };
+
+  const resetApp = () => {
+    setStep(1);
+    setImage(null);
+    setBrightness(100);
+    setContrast(100);
+    setScanProgress(0);
+    setResult(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-blue-500 selection:text-white pb-10">
+      
+      {/* Header */}
+      <header className="bg-slate-800/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-700">
+        <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="bg-blue-600 p-1.5 rounded-lg">
+              <Scan size={20} className="text-white" />
+            </div>
+            <h1 className="font-bold text-lg tracking-tight">OcuScan <span className="text-blue-400">AI</span></h1>
+          </div>
+          <div className="text-xs font-medium text-slate-400 bg-slate-800 px-2 py-1 rounded-full border border-slate-700">
+            Medical Grade
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-md mx-auto px-4 py-6">
+        
+        {/* STEP 1: Introduction & Capture */}
+        {step === 1 && (
+          <div className="space-y-8 animate-fade-in">
+            <div className="text-center space-y-4 mt-8">
+              <div className="relative inline-block">
+                <div className="absolute inset-0 bg-blue-500 blur-2xl opacity-20 rounded-full"></div>
+                <img 
+                  src="https://images.unsplash.com/photo-1558223637-2591ba5f2c72?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" 
+                  alt="Eye Scan" 
+                  className="w-48 h-48 object-cover rounded-full border-4 border-slate-700 relative z-10 shadow-2xl mx-auto"
+                />
+                <div className="absolute bottom-2 right-2 bg-blue-600 text-white p-2 rounded-full z-20 shadow-lg">
+                  <Activity size={24} />
+                </div>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">ตรวจหาพยาธิในดวงตา</h2>
+                <p className="text-slate-400 mt-2">ด้วยระบบ AI Deep Learning ความแม่นยำสูง</p>
+              </div>
+            </div>
+
+            <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-xl space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="bg-slate-700 p-2 rounded-lg text-blue-400"><Camera size={20} /></div>
+                <div>
+                  <h3 className="font-semibold text-white">1. ถ่ายภาพดวงตา</h3>
+                  <p className="text-sm text-slate-400">ระบบ AI Guide ช่วยจัดโฟกัสอัตโนมัติ</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="bg-slate-700 p-2 rounded-lg text-blue-400"><Search size={20} /></div>
+                <div>
+                  <h3 className="font-semibold text-white">2. วิเคราะห์และระบุตำแหน่ง</h3>
+                  <p className="text-sm text-slate-400">ตรวจจับพยาธิและจำแนกสายพันธุ์</p>
+                </div>
+              </div>
+            </div>
+
+            <label className="block w-full cursor-pointer">
+              <input type="file" accept="image/*" capture="environment" onChange={handleImageUpload} className="hidden" />
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-900/50 flex items-center justify-center gap-2 transition-all transform active:scale-95">
+                <Camera size={24} />
+                เริ่มต้นการสแกน
+              </div>
+            </label>
+          </div>
+        )}
+
+        {/* STEP 2: Image Input & Pre-processing */}
+        {step === 2 && image && (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-bold">ปรับแต่งภาพ</h2>
+              <button onClick={() => setStep(1)} className="text-sm text-slate-400 hover:text-white">ยกเลิก</button>
+            </div>
+
+            {/* Image Preview with AI Guide Overlay */}
+            <div className="relative aspect-square bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700 group">
+               {/* Filter Application */}
+              <img 
+                src={image} 
+                alt="Preview" 
+                className="w-full h-full object-cover transition-all duration-300"
+                style={{ filter: `brightness(${brightness}%) contrast(${contrast}%)` }} 
+              />
+              
+              {/* AI Guide Overlay (Green Eye Frame) */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="w-[80%] h-[50%] border-2 border-dashed border-green-400/70 rounded-[50%] shadow-[0_0_15px_rgba(74,222,128,0.3)] animate-pulse flex items-center justify-center">
+                   <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                </div>
+                <div className="absolute top-4 bg-black/60 backdrop-blur px-3 py-1 rounded-full text-xs text-green-400 font-medium">
+                  AI Guide: Position Aligned
+                </div>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-5">
+              <div>
+                <div className="flex justify-between text-sm mb-2 text-slate-300">
+                  <span className="flex items-center gap-1"><Sun size={14} /> Brightness (ความสว่าง)</span>
+                  <span>{brightness}%</span>
+                </div>
+                <input 
+                  type="range" min="50" max="150" value={brightness} 
+                  onChange={(e) => setBrightness(e.target.value)}
+                  className="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-sm mb-2 text-slate-300">
+                  <span className="flex items-center gap-1"><Contrast size={14} /> Contrast (ความคมชัด)</span>
+                  <span>{contrast}%</span>
+                </div>
+                <input 
+                  type="range" min="50" max="150" value={contrast} 
+                  onChange={(e) => setContrast(e.target.value)}
+                  className="w-full h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                />
+              </div>
+            </div>
+
+            <button 
+              onClick={startAnalysis}
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-lg flex items-center justify-center gap-2"
+            >
+              <Search size={20} />
+              ยืนยันและเริ่มวิเคราะห์
+            </button>
+          </div>
+        )}
+
+        {/* STEP 3: Object Detection Scanning */}
+        {step === 3 && image && (
+          <div className="flex flex-col items-center justify-center h-[70vh] space-y-8 animate-fade-in">
+            <div className="relative w-64 h-64 rounded-2xl overflow-hidden border-2 border-blue-500/50 shadow-[0_0_30px_rgba(59,130,246,0.2)]">
+              <img 
+                src={image} 
+                className="w-full h-full object-cover opacity-60"
+                style={{ filter: `brightness(${brightness}%) contrast(${contrast}%)` }} 
+              />
+              {/* Scanning Grid Animation */}
+              <div className="absolute inset-0 bg-gradient-to-b from-blue-500/20 to-transparent h-1/4 w-full animate-scan border-b-2 border-blue-400"></div>
+              
+              {/* Feature Extraction Points Simulation */}
+              <div className="absolute top-1/3 left-1/3 w-3 h-3 border border-yellow-400 rounded-full animate-ping"></div>
+              <div className="absolute bottom-1/3 right-1/4 w-3 h-3 border border-red-400 rounded-full animate-ping delay-150"></div>
+            </div>
+
+            <div className="w-full max-w-xs space-y-2">
+              <div className="flex justify-between text-xs uppercase tracking-wider font-semibold text-slate-400">
+                <span>AI Processing...</span>
+                <span>{scanProgress}%</span>
+              </div>
+              <div className="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-blue-500 transition-all duration-100 ease-out"
+                  style={{ width: `${scanProgress}%` }}
+                ></div>
+              </div>
+              <p className="text-center text-sm text-slate-500 mt-2">
+                {scanProgress < 30 ? "Preprocessing Image..." : 
+                 scanProgress < 60 ? "Running YOLOv8 Detection..." : 
+                 "Classifying Species..."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: Output & Recommendation */}
+        {step === 4 && result && (
+          <div className="space-y-6 animate-fade-in pb-12">
+            
+            {/* Result Header */}
+            <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 p-4 rounded-xl">
+              <div className="bg-red-500 p-2 rounded-full text-white">
+                <AlertTriangle size={24} />
+              </div>
+              <div>
+                <h2 className="text-red-400 font-bold text-lg">ตรวจพบสิ่งผิดปกติ</h2>
+                <p className="text-red-300/80 text-sm">AI Confidence: {result.confidence}%</p>
+              </div>
+            </div>
+
+            {/* Annotated Image */}
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-700">
+              <img 
+                src={image} 
+                className="w-full object-cover"
+                style={{ filter: `brightness(${brightness}%) contrast(${contrast}%)` }} 
+              />
+              {/* Bounding Box Overlay */}
+              <div className="absolute top-[30%] left-[25%] w-[40%] h-[30%] border-2 border-red-500 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.5)] flex flex-col justify-between">
+                <span className="bg-red-600 text-white text-[10px] px-1 py-0.5 self-start">
+                  {result.type} ({result.confidence}%)
+                </span>
+                <div className="self-end p-1">
+                   <div className="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
+                </div>
+              </div>
+            </div>
+
+            {/* Analysis Detail Card */}
+            <div className="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden">
+              <div className="bg-slate-700/50 px-5 py-3 border-b border-slate-700 flex justify-between items-center">
+                <h3 className="font-semibold text-slate-200">ผลการจำแนก (Classification)</h3>
+                <span className="text-xs bg-slate-600 px-2 py-1 rounded text-slate-300">Model: YOLO + CNN</span>
+              </div>
+              <div className="p-5 space-y-4">
+                <div>
+                  <label className="text-xs text-slate-400 uppercase tracking-wide">Species Detected</label>
+                  <div className="text-xl font-bold text-white mt-1">{result.thaiName}</div>
+                  <div className="text-sm text-slate-400 italic font-serif">{result.type}</div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                   <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700">
+                      <label className="text-xs text-slate-400">Features</label>
+                      <div className="text-sm text-slate-200 mt-1">{result.features.join(', ')}</div>
+                   </div>
+                   <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700">
+                      <label className="text-xs text-slate-400">Location</label>
+                      <div className="text-sm text-slate-200 mt-1">{result.location}</div>
+                   </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Recommendation Card */}
+            <div className="bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4">
+              <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+                <FileText size={18} className="text-blue-400"/> 
+                คำแนะนำ (Recommendation)
+              </h3>
+              <div className="bg-red-500/10 border-l-4 border-red-500 p-4 rounded-r-lg">
+                <p className="text-slate-200 text-sm leading-relaxed">
+                  {result.advice}
+                </p>
+              </div>
+              
+              <div className="pt-2">
+                <button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg transition-colors">
+                  <Send size={18} />
+                  ส่งข้อมูลให้จักษุแพทย์ (Cloud)
+                </button>
+                <button 
+                  onClick={resetApp}
+                  className="w-full mt-3 bg-slate-700 hover:bg-slate-600 text-slate-200 py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-colors"
+                >
+                  <RefreshCw size={18} />
+                  สแกนใหม่
+                </button>
+              </div>
+            </div>
+
+          </div>
+        )}
+      </main>
+
+      {/* Global Style for Animations */}
+      <style>{`
+        @keyframes scan {
+          0% { top: 0; opacity: 0; }
+          20% { opacity: 1; }
+          80% { opacity: 1; }
+          100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+          animation: scan 2s linear infinite;
+        }
+        .animate-fade-in {
+          animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+    </div>
+  );
